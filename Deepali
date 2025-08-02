@@ -73,3 +73,56 @@ button:hover {
     font-weight: bold;
     color: #28a745;
 }
+from flask import Flask, request, jsonify, render_template
+import joblib
+
+app = Flask(__name__)
+model = joblib.load('model.pkl')
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/predict', methods=['POST'])
+def predict():
+    data = request.json
+    review = data['review']
+    prediction = model.predict([review])[0]
+    return jsonify({'sentiment': prediction})
+
+if __name__ == '__main__':
+    app.run(debug=True)
+from sklearn.pipeline import Pipeline
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.feature_extraction.text import CountVectorizer
+import joblib
+
+texts = [
+    "I love this product", "Absolutely fantastic", "Exceeded my expectations", "Very good quality",
+    "Happy with the purchase", "Works great", "Amazing experience", "Highly recommend it",
+    "Horrible product", "Very disappointing", "Worst purchase ever", "Terrible service",
+    "Not worth the price", "Cheap material", "Will not buy again", "Total waste of money",
+    "This is awesome", "Superb", "Reliable and efficient", "Great value for money",
+    "Awful experience", "Do not buy this", "It broke immediately", "Extremely poor quality",
+    "Fast delivery", "Packaging was good", "Loved it", "Perfect", "Super fast service", "Really helpful",
+    "Not as described", "Misleading product", "Poor support", "Unresponsive seller"
+]
+
+labels = [
+    'positive', 'positive', 'positive', 'positive',
+    'positive', 'positive', 'positive', 'positive',
+    'negative', 'negative', 'negative', 'negative',
+    'negative', 'negative', 'negative', 'negative',
+    'positive', 'positive', 'positive', 'positive',
+    'negative', 'negative', 'negative', 'negative',
+    'positive', 'positive', 'positive', 'positive', 'positive', 'positive',
+    'negative', 'negative', 'negative', 'negative'
+]
+
+model = Pipeline([
+    ('vectorizer', CountVectorizer()),
+    ('classifier', MultinomialNB())
+])
+
+model.fit(texts, labels)
+joblib.dump(model, 'model.pkl')
